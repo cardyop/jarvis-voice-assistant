@@ -1,0 +1,316 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jarvis</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='7' fill='%23f0b429'/%3E%3C/svg%3E">
+<style>
+/* Painted like bench radio gear: enamel case, a lit yellow meter, one lamp. */
+:root { --case: #c9d6d2; --plate: #eef3f0; --ink: #12322f; --soft: #48625e; --line: #a3b6b1; --lamp: #f0b429; --deep: #1d4a45; --bad: #a3271c; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; min-height: 100vh; background: var(--case); color: var(--ink); font: 17px/1.55 Ubuntu, Cantarell, "Noto Sans", "DejaVu Sans", sans-serif; }
+.shell { display: grid; grid-template-columns: 260px minmax(0, 1fr); max-width: 1020px; min-height: 100vh; margin: 0 auto; }
+aside { padding: 48px 28px 32px; }
+main { background: var(--plate); padding: 48px 56px 64px; }
+.brand { display: flex; align-items: center; gap: 12px; font-size: 26px; font-weight: 700; letter-spacing: -.01em; }
+.lamp { width: 16px; height: 16px; border-radius: 50%; background: #7f9691; border: 2px solid var(--ink); }
+.lamp.on { background: var(--lamp); box-shadow: 0 0 0 4px #f0b42955; }
+.lamp.bad { background: var(--bad); }
+ol { list-style: none; margin: 40px 0 0; padding: 0; counter-reset: s; }
+ol li { counter-increment: s; display: flex; gap: 12px; padding: 7px 0; color: var(--soft); }
+ol li::before { content: counter(s); width: 1.1em; font-variant-numeric: tabular-nums; }
+ol li.done::before { content: "\2713"; }
+ol li[aria-current] { color: var(--ink); font-weight: 700; }
+h1 { margin: 0 0 12px; font-size: 34px; line-height: 1.18; font-weight: 700; letter-spacing: -.02em; max-width: 20ch; }
+h2 { margin: 40px 0 8px; font-size: 20px; line-height: 1.3; }
+p { margin: 0 0 16px; max-width: 62ch; }
+.quiet { color: var(--soft); font-size: 15px; }
+h1:focus { outline: none; }
+button, select, input { font: inherit; color: inherit; }
+button { padding: 10px 20px; border: 2px solid var(--deep); border-radius: 6px; background: transparent; cursor: pointer; font-weight: 500; }
+button:hover { background: #dbe6e1; }
+button.main { background: var(--deep); color: #fff; }
+button.main:hover { background: var(--ink); }
+button:disabled { opacity: .45; cursor: default; }
+:focus-visible { outline: 3px solid var(--lamp); outline-offset: 2px; }
+.row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin: 20px 0; }
+label { display: block; margin: 20px 0 6px; font-weight: 700; }
+select, input[type=text], input[type=password] { width: 100%; max-width: 520px; padding: 10px 12px; border: 2px solid var(--line); border-radius: 6px; background: #fff; }
+.cmd { display: flex; gap: 12px; align-items: center; justify-content: space-between; margin: 8px 0 20px; padding: 10px 10px 10px 16px; border-radius: 6px; background: var(--ink); color: #eef3f0; }
+.cmd code { overflow-x: auto; white-space: nowrap; font-size: 15px; }
+.cmd button { flex: none; padding: 5px 14px; border-color: #7f9691; }
+.cmd button:hover { background: var(--deep); }
+.note { margin: 16px 0; padding: 12px 16px; border-left: 5px solid var(--lamp); background: #fff; max-width: 62ch; }
+.note.bad { border-color: var(--bad); }
+.phrase { font-size: 24px; line-height: 1.3; font-weight: 700; }
+.script { margin: 24px 0; padding: 0; }
+.script dt { color: var(--soft); }
+.script dd { margin: 0 0 18px; }
+progress { width: 100%; height: 16px; accent-color: var(--deep); }
+pre { max-height: 260px; overflow: auto; padding: 14px 16px; border-radius: 6px; background: var(--ink); color: #dfe9e5; font-size: 13px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+summary { cursor: pointer; padding: 4px 0; }
+.meter { display: block; width: 100%; max-width: 420px; margin: 24px 0 8px; }
+#needle { transform-origin: 160px 168px; transform: rotate(-48deg); transition: transform .12s linear; }
+@media (max-width: 760px) {
+  .shell { display: block; } aside { padding: 24px 22px 18px; } main { padding: 32px 22px 48px; min-height: 80vh; }
+  ol { margin-top: 14px; display: flex; flex-wrap: wrap; gap: 0 18px; } ol li { gap: 6px; font-size: 15px; } h1 { font-size: 28px; }
+}
+@media (prefers-reduced-motion: reduce) { #needle { transition: none; } }
+</style>
+</head>
+<body>
+<div class="shell">
+<aside>
+  <div class="brand"><span class="lamp" id="lamp"></span>Jarvis</div>
+  <p class="quiet" id="lampText" role="status"></p>
+  <ol id="steps"></ol>
+</aside>
+<main>
+  <div class="note bad" id="gone" hidden>This window has lost touch with Jarvis setup. Close it and open Jarvis again from your app menu.</div>
+
+  <section data-page="check" hidden>
+    <h1 tabindex="-1">Set up a voice assistant that answers to you</h1>
+    <p>Jarvis listens for a start phrase, does what you ask, and replies aloud. First, a look at what this computer already has.</p>
+    <p id="checking" role="status">Checking this computer…</p>
+    <div id="problems"></div>
+    <div id="missing" hidden><h2>Install these first</h2><p id="missingList"></p><div class="cmd"><code id="missingCmd"></code><button data-copy="missingCmd">Copy</button></div><p class="quiet">Paste the line into a terminal, then check again here.</p></div>
+    <div id="fine" class="note" hidden>This computer has everything Jarvis needs.</div>
+    <details id="extras" hidden><summary>Optional extras</summary><p id="extrasList"></p><div class="cmd"><code id="extrasCmd"></code><button data-copy="extrasCmd">Copy</button></div></details>
+    <div class="row"><button class="main" id="checkNext" disabled>Continue</button><button id="checkAgain">Check again</button></div>
+  </section>
+
+  <section data-page="claude" hidden>
+    <h1 tabindex="-1">Connect Claude</h1>
+    <p>Claude does the thinking. You need your own Claude account or an Anthropic API key, and Jarvis's use counts towards that account.</p>
+    <div id="needClaude" hidden>
+      <h2>Install Claude Code</h2>
+      <p>This downloads Anthropic's installer from claude.ai and runs it for your user only.</p>
+      <div class="row"><button class="main" id="getClaude">Install Claude Code</button><span id="claudeBusy" role="status"></span></div>
+      <pre id="claudeLog" hidden></pre>
+    </div>
+    <div id="haveClaude" hidden>
+      <div id="claudeOk" class="note" hidden></div>
+      <div id="signIn">
+        <h2>Sign in with your Claude account</h2>
+        <p>A terminal opens and takes you to the sign-in page. Come back here when it says you are signed in.</p>
+        <div class="row"><button id="openSignIn">Sign in</button><button id="signedIn">I have signed in</button></div>
+      </div>
+      <h2>Or use an API key</h2>
+      <p>The key is checked with Anthropic and saved only on this computer, in a file that only you can read.</p>
+      <label for="key">Anthropic API key</label>
+      <input type="password" id="key" autocomplete="off" spellcheck="false" placeholder="sk-ant-…">
+      <div class="row"><button id="saveKey">Save key</button><button id="dropKey" hidden>Remove saved key</button></div>
+    </div>
+    <div class="row"><button class="main" data-next id="claudeNext" disabled>Continue</button><button data-back>Back</button></div>
+  </section>
+
+  <section data-page="mic" hidden>
+    <h1 tabindex="-1">Say something</h1>
+    <p>Speak as you normally would. The needle should swing past the middle. The sound is measured and dropped, not recorded.</p>
+    <svg class="meter" viewBox="0 0 320 190" role="img" aria-label="Microphone level">
+      <rect x="3" y="3" width="314" height="184" rx="14" fill="#f0b429" stroke="#12322f" stroke-width="5"/>
+      <path d="M53 82 A137 137 0 0 1 218 44" fill="none" stroke="#12322f" stroke-width="4"/>
+      <path d="M218 44 A137 137 0 0 1 267 82" fill="none" stroke="#a3271c" stroke-width="9"/>
+      <g id="ticks" stroke="#12322f" stroke-width="3"></g>
+      <g fill="#12322f" font-size="15" text-anchor="middle"><text x="72" y="118">quiet</text><text x="160" y="82">good</text><text x="246" y="118">loud</text></g>
+      <line id="needle" x1="160" y1="168" x2="160" y2="38" stroke="#12322f" stroke-width="4" stroke-linecap="round"/>
+      <circle cx="160" cy="168" r="13" fill="#12322f"/>
+    </svg>
+    <p id="micSays" role="status">Listening for you…</p>
+    <label for="mic">Microphone</label>
+    <select id="mic"></select>
+    <div class="row"><button class="main" id="micNext">Continue</button><button data-back>Back</button></div>
+  </section>
+
+  <section data-page="install" hidden>
+    <h1 tabindex="-1" id="installTitle">Install Jarvis</h1>
+    <div id="before">
+      <p>About 1 GB is downloaded, so this can take a while on a slow connection. Everything goes in your home folder, and no password is needed.</p>
+      <p>Once installed, Jarvis starts at login and listens for its start phrase. Your voice is turned into text on this computer. Only the words of a request are sent to Claude.</p>
+      <div class="note">For bigger jobs Jarvis hands your words to Claude Code, which can change files and run commands. It is told to ask before anything hard to undo, but that is an instruction, not a guarantee.</div>
+      <label for="projects">Folders you will often mention <span class="quiet">(optional)</span></label>
+      <input type="text" id="projects" placeholder="my-app (the shop website), notes">
+      <div class="row"><button class="main" id="install">Install Jarvis</button><button data-back>Back</button></div>
+    </div>
+    <div id="during" hidden>
+      <p id="step" role="status"></p><progress id="bar" max="100" value="0" aria-label="Installation progress"></progress>
+      <p class="quiet">You can use your computer meanwhile. Keep it switched on and connected.</p>
+    </div>
+    <div id="broke" hidden><div class="note bad">The installation stopped before it finished. What was already downloaded is kept, so trying again is quicker.</div><div class="row"><button class="main" id="retry">Try again</button></div></div>
+    <details id="details" hidden><summary>Show details</summary><pre id="installLog"></pre></details>
+  </section>
+
+  <section data-page="home" hidden>
+    <h1 tabindex="-1" id="homeTitle"></h1>
+    <div id="update" class="note" hidden><p id="updateText"></p><button id="updateNow">Update Jarvis</button></div>
+    <dl class="script" id="script">
+      <dt>Say this to start</dt><dd class="phrase">“It’s hammer time”</dd>
+      <dt>Ask, in English or Hindi</dt><dd class="phrase">“How much disk space do I have left?”</dd>
+      <dt>Say this when you are done</dt><dd class="phrase">“Over and out”</dd>
+    </dl>
+    <div class="row"><button class="main" id="power"></button></div>
+    <h2>Whose voice it answers</h2>
+    <p id="voiceText"></p>
+    <div class="row"><button id="learn">Learn my voice again</button><button id="anyone">Answer anyone</button></div>
+    <p class="quiet">This is a convenience, not a lock. A recording of you could get through.</p>
+    <h2>Settings</h2>
+    <div class="row"><button data-go="mic">Change microphone</button><button data-go="claude">Change Claude account</button></div>
+    <label for="projects2">Folders you often mention</label>
+    <input type="text" id="projects2">
+    <div class="row"><button id="saveProjects">Save folders</button></div>
+    <details id="logBox"><summary>Something not working? Show the log</summary><pre id="log"></pre><button id="logAgain">Refresh log</button></details>
+  </section>
+
+  <div class="note bad" id="error" role="alert" hidden></div>
+</main>
+</div>
+<script>
+const $ = id => document.getElementById(id), show = (id, yes) => $(id).hidden = !yes;
+history.replaceState(null, "", "/");
+const ORDER = ["check", "claude", "mic", "install", "home"], NAMES = ["This computer", "Claude", "Microphone", "Install", "Start talking"];
+let page = null, state = null, found = null, setup = true, updating = false, lost = 0;
+
+async function api(path, body) {
+  let r;
+  try { r = await fetch("/api/" + path, body === undefined ? {} : { method: "POST", headers: { "Content-Type": "application/json", "X-Jarvis": "1" }, body: JSON.stringify(body) }); }
+  catch { if (++lost > 2) show("gone", true); throw new Error("Jarvis setup is not answering."); }
+  lost = 0; show("gone", false);
+  const d = await r.json().catch(() => ({ error: "Close this window and open Jarvis again from your app menu." }));
+  if (!r.ok) throw new Error(d.error); return d;
+}
+function fail(e) { $("error").textContent = e.message; show("error", true); $("error").scrollIntoView({ block: "nearest" }); }
+/* Runs an action with its button switched off, and shows any problem at the bottom of the page. */
+function on(id, act) {
+  $(id).addEventListener("click", async () => {
+    const b = $(id), label = b.textContent; show("error", false); b.disabled = true; b.dataset.busy = "1";
+    try { await act(b); } catch (e) { fail(e); } finally { delete b.dataset.busy; b.disabled = false; if (b.dataset.wait) { b.textContent = label; delete b.dataset.wait; } draw(); }
+  });
+}
+function wait(b, text) { b.dataset.wait = "1"; b.textContent = text; }
+
+function go(p) {
+  page = p; show("error", false);
+  document.querySelectorAll("[data-page]").forEach(s => s.hidden = s.dataset.page !== p);
+  $("steps").hidden = !setup;
+  $("steps").replaceChildren(...ORDER.map((n, i) => { const li = document.createElement("li"); li.textContent = NAMES[i]; if (n === p) li.setAttribute("aria-current", "step"); if (i < ORDER.indexOf(p)) li.className = "done"; return li; }));
+  document.querySelector(`[data-page=${p}] h1`).focus({ preventScroll: true }); scrollTo(0, 0);
+  if (p === "mic") startMeter();
+  if (p === "home") $("projects2").value = state.projects;
+  if (p === "install") $("projects").value = $("projects").value || state.projects;
+  draw();
+}
+const next = () => go(setup ? ORDER[ORDER.indexOf(page) + 1] : "home");
+document.querySelectorAll("[data-next]").forEach(b => b.onclick = next);
+document.querySelectorAll("[data-back]").forEach(b => b.onclick = () => go(setup ? ORDER[ORDER.indexOf(page) - 1] : "home"));
+document.querySelectorAll("[data-go]").forEach(b => b.onclick = async () => { go(b.dataset.go); if (b.dataset.go === "claude" && !found) { try { await look(); } catch (e) { fail(e); } } });
+document.querySelectorAll("[data-copy]").forEach(b => b.onclick = async () => {
+  const code = $(b.dataset.copy);
+  try { await navigator.clipboard.writeText(code.textContent); b.textContent = "Copied"; setTimeout(() => b.textContent = "Copy", 2000); }
+  catch { getSelection().selectAllChildren(code); b.textContent = "Press Ctrl+C"; }
+});
+
+async function look() { found = null; draw(); found = await api("checks"); draw(); }
+async function refresh() { state = await api("state"); draw(); }
+
+function draw() {
+  if (!state) return;
+  const t = state.task, claudeReady = found && found.claude && (found.signedIn || state.keySaved);
+  const free = b => !$(b).dataset.busy;
+  $("lamp").className = "lamp" + (state.installed && state.power === "ready" ? " on" : state.installed && state.power === "failed" ? " bad" : "");
+  $("lampText").textContent = !state.installed ? "Not installed yet" : { ready: "On and listening", starting: "Starting up", off: "Off", failed: "Cannot start" }[state.power];
+
+  if (page === "check") {
+    show("checking", !found); const ok = found && !found.problems.length && !found.missing.length;
+    show("missing", found && found.missing.length); show("fine", ok); show("extras", found && found.extras.length);
+    $("problems").replaceChildren(...(found ? found.problems : []).map(p => Object.assign(document.createElement("div"), { className: "note bad", textContent: p })));
+    if (found) {
+      const list = (id, items) => $(id).textContent = items.map(m => `${m.name} (for ${m.why})`).join(", ") + ".";
+      list("missingList", found.missing); $("missingCmd").textContent = found.missingCommand; $("missingCmd").parentElement.hidden = !found.missingCommand;
+      list("extrasList", found.extras); $("extrasCmd").textContent = found.extrasCommand; $("extrasCmd").parentElement.hidden = !found.extrasCommand;
+    }
+    if (free("checkNext")) $("checkNext").disabled = !ok; if (free("checkAgain")) $("checkAgain").disabled = !found;
+  }
+  if (page === "claude") {
+    const busy = t.kind === "claude" && t.running;
+    show("needClaude", found && !found.claude); show("haveClaude", found && found.claude);
+    if (free("getClaude")) $("getClaude").disabled = busy;
+    $("claudeBusy").textContent = busy ? "Installing Claude Code…" : t.kind === "claude" && t.failed ? "Claude Code did not install. The reason is below." : "";
+    show("claudeLog", t.kind === "claude" && t.failed); $("claudeLog").textContent = t.log.join("\n");
+    show("claudeOk", claudeReady); $("claudeOk").textContent = state.keySaved ? "Jarvis will use your saved API key." : "You are signed in to Claude on this computer.";
+    show("signIn", found && !found.signedIn); show("dropKey", state.keySaved);
+    if (free("claudeNext")) $("claudeNext").disabled = !claudeReady; $("claudeNext").textContent = setup ? "Continue" : "Done";
+  }
+  if (page === "mic") $("micNext").textContent = setup ? "Continue" : "Use this microphone";
+  if (page === "install") {
+    const mine = t.kind === "jarvis";
+    show("before", !(mine && (t.running || t.failed))); show("during", mine && t.running); show("broke", mine && t.failed); show("details", mine && t.log.length);
+    $("installTitle").textContent = mine && t.running ? (updating ? "Updating Jarvis" : "Installing Jarvis") : "Install Jarvis";
+    if (mine) { $("step").textContent = t.step + "…"; if (t.percent > 3) $("bar").value = t.percent; else $("bar").removeAttribute("value"); /* packages arrive before the size on disk changes */ const l = $("installLog"), text = t.log.join("\n"); if (l.textContent !== text) { l.textContent = text; l.scrollTop = l.scrollHeight; } if (t.failed) $("details").open = true; }
+  }
+  if (page === "home") {
+    $("homeTitle").textContent = { ready: "Jarvis is listening", starting: "Jarvis is starting up", off: "Jarvis is off", failed: "Jarvis cannot start" }[state.power];
+    show("script", state.power !== "off"); if (free("power")) { $("power").textContent = state.power === "off" ? "Switch on" : "Switch off"; $("power").className = state.power === "off" ? "main" : ""; }
+    show("update", state.canInstall && state.version && state.version !== state.installedVersion); $("updateText").textContent = `Version ${state.version} is ready to install. You have ${state.installedVersion || "an older one"}. Your settings are kept.`;
+    $("voiceText").textContent = state.anyone ? "Jarvis answers anyone who says the start phrase." : state.lessons >= 3 ? "Jarvis knows your voice and answers only you." : `Jarvis learns your voice from your first 3 requests, and has heard ${state.lessons}. Make them yourself, somewhere quiet. Until then it answers anyone.`;
+    show("anyone", !state.anyone);
+  }
+}
+
+on("checkAgain", look);
+on("checkNext", async () => next());
+on("getClaude", async () => { await api("claude", {}); await refresh(); });
+on("openSignIn", () => api("sign-in", {}));
+on("signedIn", async b => { wait(b, "Checking…"); const f = await api("checks"); found = f; if (!f.signedIn) throw new Error("Claude is not signed in yet. Finish in the terminal, then try again."); });
+on("saveKey", async b => { const key = $("key").value.trim(); if (!key) throw new Error("Paste your API key into the box first."); wait(b, "Checking key…"); await api("settings", { key }); $("key").value = ""; await refresh(); });
+on("dropKey", async () => { await api("settings", { key: "" }); await refresh(); });
+on("micNext", async () => { await api("settings", { mic: $("mic").value }); await refresh(); next(); });
+async function install() { await api("settings", { projects: $("projects").value }); await api("install", {}); await refresh(); }
+on("install", install); on("retry", install);
+on("updateNow", async () => { updating = true; await api("install", {}); await refresh(); go("install"); });
+on("power", async b => { const off = state.power === "off"; wait(b, off ? "Switching on…" : "Switching off…"); await api("power", { on: off }); delete b.dataset.wait; await refresh(); });
+on("learn", async () => { if (confirm("Forget the voice Jarvis knows, and learn from the next 3 requests?")) { await api("voice", { mode: "learn" }); await refresh(); } });
+on("anyone", async () => { if (confirm("Let anyone near this computer use Jarvis? It also forgets the voice it knows.")) { await api("voice", { mode: "anyone" }); await refresh(); } });
+on("saveProjects", async b => { await api("settings", { projects: $("projects2").value }); await refresh(); wait(b, "Saved"); await new Promise(r => setTimeout(r, 1200)); });
+async function readLog() { $("log").textContent = (await api("log")).log || "The log is empty."; $("log").scrollTop = 1e9; }
+on("logAgain", readLog); $("logBox").addEventListener("toggle", () => $("logBox").open && readLog().catch(fail));
+
+for (let d = -48; d <= 48; d += 12) $("ticks").insertAdjacentHTML("beforeend", `<line x1="160" y1="31" x2="160" y2="43" transform="rotate(${d} 160 168)"/>`);
+let measuring = false;
+async function startMeter() {
+  if (measuring) return; measuring = true; let best = 0, since = Date.now(), device = null;
+  try {
+    const mics = await api("mics"); $("mic").replaceChildren(...mics.map(m => new Option(m.name, m.id))); $("mic").value = state.mic; if ($("mic").selectedIndex < 0) $("mic").selectedIndex = 0;
+    while (page === "mic") {
+      if (device !== $("mic").value) { device = $("mic").value; best = 0; since = Date.now(); }
+      const { level } = await api("level?mic=" + encodeURIComponent(device));
+      const pos = level < .001 ? 0 : Math.max(0, Math.min(1, (20 * Math.log10(level) + 50) / 50)); /* -50 dB to full scale */
+      $("needle").style.transform = `rotate(${-48 + 96 * pos}deg)`;
+      if (Date.now() - since > 2500) best = Math.max(best, pos); /* many microphones pop when they open */
+      $("micSays").textContent = best > .45 ? "Jarvis can hear you." : Date.now() - since > 9000 ? "Nothing much is coming through. Move closer, unmute the microphone, or pick another one below." : "Listening for you…";
+      await new Promise(r => setTimeout(r, 90));
+    }
+  } catch (e) { if (page === "mic") fail(e); } finally { measuring = false; }
+}
+
+async function tick() {
+  try {
+    const before = state && state.task.running && state.task.kind; await refresh();
+    if (before && !state.task.running && !state.task.failed) {
+      if (before === "claude") await look();
+      if (before === "jarvis" && page === "install") { updating = false; go("home"); setup = false; }
+    }
+  } catch {}
+  setTimeout(tick, page === "install" || (state && state.task.running) ? 1000 : 2500);
+}
+(async () => {
+  try { await refresh(); } catch (e) { return fail(e); }
+  setup = !state.installed;
+  if (state.task.running && state.task.kind === "jarvis") go("install"); else go(setup ? "check" : "home");
+  setTimeout(tick, 1500);
+  if (setup) look().catch(fail);
+})();
+</script>
+</body>
+</html>

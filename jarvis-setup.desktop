@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Jarvis
+Comment=Set up and control the Jarvis voice assistant
+Exec=jarvis-setup
+Icon=audio-input-microphone
+Terminal=false
+Categories=Utility;
+Keywords=voice;assistant;claude;microphone;

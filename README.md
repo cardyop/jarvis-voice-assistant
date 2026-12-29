@@ -4,17 +4,30 @@ A voice assistant for Linux, powered by Claude Code.
 
 Say **"it's hammer time"**, speak your request in English or Hindi, then say **"over and out"**. Jarvis replies aloud. It can open apps and websites, play YouTube, change the volume, set reminders, take notes, search the web, and hand bigger jobs such as files and code to Claude Code.
 
-## What you need
-
-- Linux with systemd, and PipeWire or PulseAudio (`parec` and `paplay`)
-- Python 3.11 or newer with `venv`, plus `curl`, `jq`, `unzip` and `notify-send`
-- [Claude Code](https://claude.com/claude-code), with a sign-in or your own Anthropic API key
-- About 1.5 GB of disk space, and up to 3 GB of memory
-- Optional: `yt-dlp` (YouTube), `gtk-launch` (apps), `wpctl` (volume), `xdg-terminal-exec` (showing Claude Code's work)
-
-It was built on [Omarchy](https://omarchy.org). Switching desktops and stopping YouTube use Omarchy's Hyprland setup and will not work elsewhere. The browser, reminders and screen lock have fallbacks for other desktops, but those have not been tested there.
-
 ## Install
+
+You need Linux and your own [Claude](https://claude.com/claude-code) account or Anthropic API key. There is no Windows or Mac version.
+
+**Ubuntu 24.04 or newer, Debian 12 or newer, Linux Mint 22 or newer:** download `jarvis-debian-ubuntu.deb` from the [latest release](https://github.com/cardyop/jarvis-voice-assistant/releases/latest), then install it:
+
+```bash
+sudo apt install ~/Downloads/jarvis-debian-ubuntu.deb
+```
+
+Then open **Jarvis** from your app menu.
+
+**Any other Linux:** download `jarvis-linux.tar.gz` from the same page, then:
+
+```bash
+tar xzf ~/Downloads/jarvis-linux.tar.gz
+./jarvis-1.0.0/setup.sh
+```
+
+Either way, a setup window opens in your web browser. It checks your computer, connects Claude, tests your microphone and installs Jarvis. About 1 GB is downloaded. Later, open **Jarvis** from the app menu to switch it on or off, change settings or relearn your voice.
+
+The setup window is served by a small program on your own computer. It cannot be reached from the network or from other websites, and it closes itself when it is not used for 10 minutes.
+
+### Without the setup window
 
 ```bash
 git clone https://github.com/cardyop/jarvis-voice-assistant.git
@@ -22,13 +35,22 @@ cd jarvis-voice-assistant
 ./install.sh
 ```
 
-The installer downloads about 630 MB of speech models and asks for your API key. Press Enter to skip the key if you are already signed in to Claude Code.
+The installer asks for your API key. Press Enter to skip the key if you are already signed in to Claude Code.
+
+## What it runs on
+
+- Linux with systemd, and PipeWire or PulseAudio (`parec` and `paplay`)
+- Python 3.11 or newer with `venv`, plus `curl`, `jq`, `unzip` and `notify-send`
+- About 2.5 GB of free disk space while installing, and up to 3 GB of memory
+- Optional: `yt-dlp` (YouTube), `gtk-launch` (apps), `wpctl` (volume), `xdg-terminal-exec` (showing Claude Code's work)
+
+It was built on [Omarchy](https://omarchy.org). Switching desktops and stopping YouTube use Omarchy's Hyprland setup and will not work elsewhere. The browser, reminders and screen lock have fallbacks for other desktops. The setup window and installation have been tested on Ubuntu 24.04 in a container, not on every desktop.
 
 ## Your API key
 
 The key is saved only on your computer, in `~/.config/jarvis/settings.env`, readable only by your user. It is outside this folder, so it cannot be committed by accident. To change it, edit that file and run `systemctl --user restart jarvis`. API use is billed to your own account.
 
-You can also choose a microphone and list your projects there. See `settings.env.example`.
+You can also choose a microphone and list your projects there, or do all of this in the setup window. See `settings.env.example`.
 
 ## Use
 
@@ -61,7 +83,13 @@ This is a convenience, not a lock: a recording of you, or someone who sounds ver
 ```bash
 jarvis off
 rm -r ~/.local/share/jarvis ~/.config/jarvis ~/.local/bin/jarvis ~/.config/systemd/user/jarvis.service
+rm -f ~/.config/autostart/jarvis.desktop ~/.local/share/applications/jarvis-setup.desktop
+sudo apt remove jarvis-voice-assistant   # only if you installed the .deb
 ```
+
+## Making a release
+
+Put the new number in `VERSION` and in the folder name above, then run `./build-release.sh`. It writes the downloads to `dist/`.
 
 ## Credits
 

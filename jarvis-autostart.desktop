@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Jarvis voice assistant
+Comment=Starts Jarvis at login if it is switched on
+Exec=sh -c "systemctl --user import-environment DISPLAY XAUTHORITY XDG_CURRENT_DESKTOP; systemctl --user -q is-enabled jarvis && systemctl --user start jarvis"
+Icon=audio-input-microphone
+Terminal=false
+NoDisplay=true
