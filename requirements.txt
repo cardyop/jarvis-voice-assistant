@@ -1,0 +1,4 @@
+vosk==0.3.41
+faster-whisper==1.2.1
+piper-tts==1.9.3
+numpy>=2

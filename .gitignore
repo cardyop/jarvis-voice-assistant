@@ -1,0 +1,11 @@
+# Private: never commit these
+settings.env
+*.env
+job.json*
+request.json*
+*.log
+# Downloaded or generated
+models/
+venv/
+__pycache__/
+backup/

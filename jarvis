@@ -1,0 +1,9 @@
+#!/bin/bash
+# jarvis on | off | toggle | status | log
+case "$1" in
+    on) systemctl --user enable --now jarvis ;;
+    off) systemctl --user disable --now jarvis && notify-send -a Jarvis "Jarvis is off" "The microphone is no longer being used." ;;
+    toggle) if systemctl --user -q is-active jarvis; then "$0" off; else "$0" on; fi ;;
+    log) journalctl --user -u jarvis -n "${2:-30}" --no-pager -o cat ;;
+    *) systemctl --user -q is-active jarvis && echo "Jarvis is on" || echo "Jarvis is off"; echo "Use: jarvis on, off, toggle or log" ;;
+esac
