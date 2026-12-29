@@ -1,9 +1,16 @@
 #!/bin/bash
 # jarvis on | off | toggle | status | log
+# jarvis voice learn (learn a new voice) | voice anyone (answer everybody) | voice (what it knows)
+V=~/.local/share/jarvis/voice.json
 case "$1" in
     on) systemctl --user enable --now jarvis ;;
     off) systemctl --user disable --now jarvis && notify-send -a Jarvis "Jarvis is off" "The microphone is no longer being used." ;;
     toggle) if systemctl --user -q is-active jarvis; then "$0" off; else "$0" on; fi ;;
     log) journalctl --user -u jarvis -n "${2:-30}" --no-pager -o cat ;;
-    *) systemctl --user -q is-active jarvis && echo "Jarvis is on" || echo "Jarvis is off"; echo "Use: jarvis on, off, toggle or log" ;;
+    voice) case "$2" in
+            learn) rm -f "$V"; echo "Jarvis will learn the voice of whoever makes the next 3 requests." ;;
+            anyone) (umask 077; echo '{"anyone": true}' > "$V"); echo "Jarvis now answers anyone. Use: jarvis voice learn, to change that." ;;
+            *) if [ ! -s "$V" ]; then echo "Voice lessons so far: 0 of 3"; elif jq -e .anyone "$V" >/dev/null; then echo "Jarvis answers anyone"; else echo "Voice lessons so far: $(jq '.lessons | length' "$V") of 3"; fi; echo "Use: jarvis voice learn, or jarvis voice anyone" ;;
+        esac ;;
+    *) systemctl --user -q is-active jarvis && echo "Jarvis is on" || echo "Jarvis is off"; echo "Use: jarvis on, off, toggle, log or voice" ;;
 esac

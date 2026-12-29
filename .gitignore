@@ -3,6 +3,7 @@ settings.env
 *.env
 job.json*
 request.json*
+voice.json*
 *.log
 # Downloaded or generated
 models/

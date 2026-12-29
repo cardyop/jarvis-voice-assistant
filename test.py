@@ -15,8 +15,11 @@ def play(*parts):
 class Fake:
     def ready(self): pass
     def ask(self, w): return "ok " + w
+class Anyone:
+    def knows(self, *a): return True
+    def learn(self, *a): return ""
 def go(name, want, *parts):
-    t, x = time.time(), j.Jarvis(play(*parts), ears, voice, Fake()); x.words = None; x.run(); ok = want(x.words)
+    t, x = time.time(), j.Jarvis(play(*parts), ears, voice, Fake(), Anyone()); x.words = None; x.run(); ok = want(x.words)
     print("ok  " if ok else "FAIL", name, "|", x.words, f"| {time.time() - t:.1f}s", flush=True); return ok
 r = [go("full request", lambda w: w and "youtube" in w.lower() and "over" not in w.lower() and "hammer" not in w.lower(), 1, "It's hammer time.", 1, "Please open YouTube and play a relaxing song.", 0.6, "Over and out.", 1.5),
      go("no pauses", lambda w: w and "disk" in w.lower(), 1, "It's hammer time. How much disk space do I have left? Over and out.", 1.5),
